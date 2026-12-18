@@ -5,14 +5,14 @@ The HTML reports are ES modules. Browsers block module imports (and often
 (`file://…`), so the reports **must be opened over HTTP**. No build step or
 framework is needed — Python's built-in static server is enough.
 
-## 1. Serve the Visualizer root
+## 1. Serve the repository root
 
 ```bash
-cd path/to/Visualizer
+cd path/to/3DMedVolVisualizer
 python3 -m http.server 8077 --bind 127.0.0.1
 ```
 
-Serve from the **Visualizer root**, not from inside a run folder: the older
+Serve from the **repository root**, not from inside a run folder: the older
 parcellation reports import niivue through the relative path
 `../assets/niivue-0.57.0/index.js`, which resolves via the
 `0_Run/assets → ../materials/assets` symlink. The recon-compare report is fully
@@ -56,7 +56,7 @@ encrypted; avoid `--bind 0.0.0.0` on an untrusted network without a firewall.
 | Symptom | Cause / fix |
 |---|---|
 | Blank page, console `Failed to fetch module` / `CORS` | Opened via `file://`. Start the server (step 1) and use the `http://` URL. |
-| 404 on `../assets/niivue-0.57.0/index.js` | You served a subfolder, or the `0_Run/assets` symlink is missing. Serve the Visualizer root; recreate with `ln -s ../materials/assets 0_Run/assets`. |
+| 404 on `../assets/niivue-0.57.0/index.js` | You served a subfolder, or the `0_Run/assets` symlink is missing. Serve the repository root; recreate with `ln -s ../materials/assets 0_Run/assets`. |
 | `OSError: [Errno 98] Address already in use` (port 8077 busy) | Use another port (`python3 -m http.server 8078 …`) or free it: `fuser -k 8077/tcp`. |
 | Old text after a rebuild | Browser cache — hard-refresh (`Ctrl-Shift-R`). |
 | Report very large / first load slow | Recon HTML is ~128 MB (volumes + meshes inlined). Load once; payloads are cached in-session, so switching cases/overlays does not re-decode. |
@@ -65,6 +65,6 @@ encrypted; avoid `--bind 0.0.0.0` on an untrusted network without a firewall.
 ## One-command helper (optional)
 
 ```bash
-cd path/to/Visualizer \
+cd path/to/3DMedVolVisualizer \
   && python3 -m http.server 8077 --bind 127.0.0.1
 ```

@@ -32,11 +32,11 @@ Chinese ROI names have one source of truth: `materials/roi_names.zh.json`.
 ## ▶ Start the service (required — reports do not run over `file://`)
 
 The reports are ES modules and browsers block module imports from `file://`.
-Serve the **Visualizer root** (so the relative `../assets/…` niivue link in the
+Serve the **repository root** (so the relative `../assets/…` niivue link in the
 older reports resolves), then open the report path in a browser:
 
 ```bash
-cd path/to/Visualizer
+cd path/to/3DMedVolVisualizer
 python3 -m http.server 8077 --bind 127.0.0.1     # served static reports (port 8077)
 ./run_variant_viewer.sh demo 8796                # variant viewer (see docs/VARIANT_VIEWER.md)
 ```
@@ -54,7 +54,7 @@ Then open:
 - Stop the server with `Ctrl-C` (or `fuser -k 8077/tcp`).
 - The recon report is fully self-contained (niivue inlined), so it also opens
   straight from any static host or a double-click after `python -m http.server`.
-  The parcellation reports must be served from the Visualizer root because they
+  The parcellation reports must be served from the repository root because they
   import `../assets/niivue-0.57.0/index.js` (resolved by the
   `0_Run/assets → ../materials/assets` symlink).
 
@@ -104,7 +104,7 @@ source lives in `scripts/` + `materials/`.
 
 ```bash
 PY=python3                                   # any Python with nibabel + numpy
-cd path/to/Visualizer
+cd path/to/3DMedVolVisualizer
 
 # full reconstruction compare (self-contained) from raw staging
 $PY scripts/build_compare_recon.py \

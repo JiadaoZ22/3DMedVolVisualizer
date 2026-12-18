@@ -8,7 +8,7 @@ plain HTML/JS + a small Python standard-library server, with [niivue
 step, works offline/air-gapped**.
 
 ```
-Visualizer/
+3DMedVolVisualizer/
 ├── run_variant_viewer.sh               # one-command launcher
 ├── scripts/variant_viewer/
 │   ├── build_dataset.py                # <case>/<volume>.nii.gz -> manifest.json
@@ -25,7 +25,7 @@ Visualizer/
 ## Quick start — the synthetic demo
 
 ```bash
-cd path/to/Visualizer
+cd path/to/3DMedVolVisualizer
 ./run_variant_viewer.sh
 # -> builds the synthetic phantom dataset if missing,
 #    renders viewer_data/demo/index.html,
