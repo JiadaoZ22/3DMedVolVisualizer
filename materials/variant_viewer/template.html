@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Volume comparison</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#171a21; --panel2:#1f242e; --line:#2a313d;
+    --txt:#e6e9ef; --muted:#9aa4b2; --accent:#4f9cf9; --accent2:#37d0a4;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+    font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:8px 14px;
+    background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0; font-weight:650; }
+  header .sub { color:var(--muted); font-size:12px; }
+  .legend { display:flex; gap:14px; align-items:center; margin-left:auto; font-size:12px; flex-wrap:wrap; }
+  .legend span.chip { display:inline-flex; align-items:center; gap:5px; color:var(--muted); }
+  .swatch { width:11px; height:11px; border-radius:2px; display:inline-block; }
+  .hud { position:fixed; bottom:10px; right:10px; z-index:20; background:rgba(15,17,21,.78);
+    border:1px solid var(--line); border-radius:6px; padding:3px 8px; font-variant-numeric:tabular-nums;
+    font-size:11px; color:var(--muted); pointer-events:none; }
+  .casebar { display:flex; align-items:center; gap:10px; padding:7px 14px; background:var(--panel2);
+    border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .casebar label { color:var(--muted); font-size:12px; }
+  select, button { background:var(--panel); color:var(--txt); border:1px solid var(--line);
+    border-radius:6px; padding:5px 9px; font-size:12.5px; outline:none; }
+  select:focus, button:hover { border-color:var(--accent); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line);
+    height:calc(100vh - 94px); }
+  .pane { background:var(--bg); display:flex; flex-direction:column; min-width:0; }
+  .pane .bar { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--panel);
+    border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .pane .bar .ttl { font-weight:650; font-size:12.5px; min-width:34px; }
+  .pane .bar select { flex:1; min-width:170px; }
+  .pane .meta { color:var(--muted); font-size:11px; padding:4px 10px; background:var(--panel2);
+    border-bottom:1px solid var(--line); min-height:22px; }
+  .canvas-wrap { flex:1; position:relative; min-height:0; }
+  .canvas-wrap canvas { width:100% !important; height:100% !important; display:block; }
+  .badge { font-size:10.5px; padding:1px 7px; border-radius:10px; border:1px solid var(--line); color:var(--muted);
+    white-space:nowrap; }
+  .badge.base { border-color:var(--accent); color:var(--accent); }
+  .badge.gt { border-color:var(--accent2); color:var(--accent2); }
+  .measures { font-variant-numeric:tabular-nums; }
+  .measures b { color:var(--txt); font-weight:600; }
+  .status { position:absolute; left:10px; bottom:10px; background:rgba(15,17,21,.8);
+    border:1px solid var(--line); border-radius:6px; padding:4px 9px; font-size:11px; color:var(--muted);
+    max-width:80%; }
+  .sync-note { color:var(--muted); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h1">Volume comparison</h1>
+  <span class="sub" id="sub"></span>
+  <div class="legend" id="legend"></div>
+</header>
+
+<div class="casebar">
+  <label>Case</label>
+  <select id="caseSelect" style="min-width:260px"></select>
+  <label style="margin-left:6px"><input type="checkbox" id="fastToggle" checked /> ½-res fast pyramid</label>
+  <label><input type="checkbox" id="syncToggle" checked /> camera &amp; slice sync</label>
+  <span class="sync-note">each pane independently picks its overlay · same backdrop in both</span>
+  <span class="badge" id="caseFlags" style="margin-left:8px"></span>
+</div>
+
+<div class="hud" id="hud">— fps</div>
+
+<div class="grid2">
+  <div class="pane">
+    <div class="bar"><span class="ttl">Left</span><select id="armL"></select><span class="badge" id="badgeL"></span></div>
+    <div class="meta" id="metaL"></div>
+    <div class="canvas-wrap"><canvas id="glL"></canvas><div class="status" id="statusL">idle</div></div>
+  </div>
+  <div class="pane">
+    <div class="bar"><span class="ttl">Right</span><select id="armR"></select><span class="badge" id="badgeR"></span></div>
+    <div class="meta" id="metaR"></div>
+    <div class="canvas-wrap"><canvas id="glR"></canvas><div class="status" id="statusR">idle</div></div>
+  </div>
+</div>
+
+<script>/*__NIIVUE_BUNDLE__*/</script>
+<script>
+const MANIFEST = __MANIFEST_JSON__;
+// niivue 0.57.0 classic bundle exposes FLAT globals (no niivue namespace):
+//   Niivue, NVImage, DRAG_MODE, NVIMAGE_TYPE
+const $ = id => document.getElementById(id);
+const LABEL_CODES = MANIFEST.label_codes || {};
+const LABEL_IDS = Object.keys(LABEL_CODES).map(Number).sort((a, b) => a - b);
+const PALETTE = [[255,93,93],[255,209,102],[76,201,240],[92,214,132],[176,128,255],[255,143,80],[120,220,220],[230,120,200]];
+const LABEL_RGB = {};
+LABEL_IDS.forEach((code, i) => {
+  const c = (MANIFEST.label_colors && MANIFEST.label_colors[code]) || PALETTE[i % PALETTE.length];
+  LABEL_RGB[code] = c;
+});
+const ARM_BY_KEY = Object.fromEntries(MANIFEST.arms.map(a => [a.key, a]));
+const DEFAULT_GROUP_LABELS = {gt: "Ground truth", frozen: "Frozen base", retrained: "Retrained base", reference: "Reference", arms: "Variants"};
+const GROUPS = Object.assign({}, DEFAULT_GROUP_LABELS, MANIFEST.groups || {});
+function groupLabel(g) {
+  return GROUPS[g] || String(g).replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+}
+function provenanceFor(c, armKey, arm) {
+  if (arm.note) return arm.note;
+  const p = c.provenance;
+  if (!p || typeof p !== "object") return "";
+  if (typeof p[armKey] === "string") return p[armKey];
+  if (p.retrained_fold != null && arm.group === "retrained") return `fold${p.retrained_fold} held-out model`;
+  if (p.frozen && arm.group === "frozen") return p.frozen;
+  if (arm.group === "gt") return p.gt_source || "reference";
+  return "";
+}
+
+if (MANIFEST.title) { document.title = MANIFEST.title; $("h1").textContent = MANIFEST.title; }
+if (MANIFEST.subtitle) { $("sub").textContent = MANIFEST.subtitle; }
+(function buildLegend() {
+  const box = $("legend");
+  LABEL_IDS.forEach(code => {
+    const [r, g, b] = LABEL_RGB[code];
+    const el = document.createElement("span");
+    el.className = "chip";
+    el.innerHTML = `<span class="swatch" style="background:rgb(${r},${g},${b})"></span>${LABEL_CODES[code]}`;
+    box.appendChild(el);
+  });
+})();
+
+const caseSel = $("caseSelect"), armL = $("armL"), armR = $("armR");
+let nvL = null, nvR = null, suppressSync = false;
+
+// ---------- controls ----------
+MANIFEST.cases.forEach(c => caseSel.appendChild(new Option(c.name || c.key, c.key)));
+function fillArms(sel) {
+  const groups = {};
+  MANIFEST.arms.forEach(a => { const g = a.group || "arms"; (groups[g] = groups[g] || []).push(a); });
+  Object.keys(groups).forEach(g => {
+    const og = document.createElement("optgroup"); og.label = groupLabel(g);
+    groups[g].forEach(a => og.appendChild(new Option(a.label || a.key, a.key)));
+    sel.appendChild(og);
+  });
+}
+fillArms(armL); fillArms(armR);
+armL.value = MANIFEST.default_left || MANIFEST.arms[0].key;
+armR.value = MANIFEST.default_right || MANIFEST.arms[Math.min(1, MANIFEST.arms.length - 1)].key;
+
+function makeNV() {
+  return new Niivue({
+    backColor:[0.06,0.07,0.09,1], crosshairColor:[1,1,1,0.85],
+    show3Dcrosshair:true, isResizeCanvas:true, multiplanarPadPixels:2,
+    crosshairWidth:1, radiologicalConvention:false,
+    dragMode:DRAG_MODE.pan, loadingText:"loading …",
+  });
+}
+function labelLut() {
+  const maxCode = Math.max(0, ...LABEL_IDS);
+  const R = new Array(maxCode + 1).fill(0), G = new Array(maxCode + 1).fill(0),
+        B = new Array(maxCode + 1).fill(0), A = new Array(maxCode + 1).fill(0);
+  const I = [];
+  for (let i = 0; i <= maxCode; i++) I.push(i);
+  LABEL_IDS.forEach(code => { const [r, g, b] = LABEL_RGB[code]; R[code] = r; G[code] = g; B[code] = b; A[code] = 255; });
+  return {I, R, G, B, A};
+}
+function fastUrl(file) {
+  return file.replace(/([^/]+)\.nii\.gz$/, "fast/$1.nii.gz");
+}
+async function clearVolumes(nv) {
+  while (nv.volumes.length) { await nv.removeVolumeByIndex(0); }
+}
+const paneState = {L:{caseKey:null, gen:0}, R:{caseKey:null, gen:0}};
+async function loadPane(side, nv, c, armKey) {
+  const statusEl = $("status"+side), st = paneState[side];
+  const myGen = ++st.gen;                 // stale-load guard
+  statusEl.textContent = `loading ${armKey} …`;
+  const fast = $("fastToggle").checked;
+  const ctaFile = c.files.cta || c.files.CTA;
+  const maskFile = c.files[armKey];
+  if (!maskFile) { statusEl.textContent = `missing file for ${armKey}`; return; }
+  const ctaUrl  = fast ? fastUrl(ctaFile)  : ctaFile;
+  const maskUrl = fast ? fastUrl(maskFile) : maskFile;
+  try {
+    if (st.caseKey === c.key && nv.volumes.length === 2) {
+      await nv.removeVolumeByIndex(1);     // same case: swap only the mask, keep backdrop/camera
+    } else {
+      await clearVolumes(nv);
+      const ctaImg = await NVImage.loadFromUrl({url: ctaUrl, colormap:"gray", opacity:1});
+      if (myGen !== st.gen) return;
+      await nv.addVolume(ctaImg);
+      st.caseKey = c.key;
+    }
+    const maskImg = await NVImage.loadFromUrl({url: maskUrl, opacity:0.62});
+    if (myGen !== st.gen) return;
+    maskImg.setColormapLabel(labelLut());   // integer label map
+    await nv.addVolume(maskImg);
+    if (myGen === st.gen) statusEl.textContent = `${armKey} ready`;
+  } catch (e) {
+    if (myGen === st.gen) statusEl.textContent = `load failed: ${e && e.message ? e.message : e}`;
+  }
+}
+function fmtMeasures(c, armKey) {
+  const m = c.measures && c.measures[armKey]; if (!m) return "";
+  const cells = [];
+  LABEL_IDS.forEach(code => {
+    const k = LABEL_CODES[code], v = m[k] || m[code];
+    if (!v) return;
+    cells.push(`${k} <b>${v.volume_mL}</b> mL (${v.vox} vx)`);
+  });
+  return cells.length ? `<span class="measures">${cells.join(" · ")}</span>` : "";
+}
+function setMeta(side, c, armKey) {
+  const arm = ARM_BY_KEY[armKey] || {label: armKey};
+  const badge = $("badge"+side);
+  const shortLabel = arm.short || armKey;
+  badge.textContent = shortLabel;
+  badge.className = "badge" + (arm.badge === "base" ? " base" : arm.badge === "ref" ? " gt" : "");
+  const prov = provenanceFor(c, armKey, arm);
+  const dup = (c.identical && c.identical[armKey] && c.identical[armKey].length)
+              ? ` &nbsp;|&nbsp; ≡ ${c.identical[armKey].join(", ")}` : "";
+  const flags = (c.flags || []).slice();
+  $("caseFlags").textContent = flags.join(" · ");
+  const g = c.grid || {};
+  const gridTxt = g.shape ? `grid ${g.shape.join("×")} (x×y×z) · ${(g.spacing || []).join("/")} mm` : "";
+  $("meta"+side).innerHTML = `${arm.label || armKey}` + (prov ? ` · ${prov}` : "") +
+    (gridTxt ? ` · ${gridTxt}` : "") +
+    (fmtMeasures(c, armKey) ? ` &nbsp;|&nbsp; ${fmtMeasures(c, armKey)}` : "") + dup;
+}
+async function refreshAll(which) {
+  const c = MANIFEST.cases.find(x => x.key === caseSel.value);
+  setMeta("L", c, armL.value); setMeta("R", c, armR.value);
+  if (which === "L") { await loadPane("L", nvL, c, armL.value); }
+  else if (which === "R") { await loadPane("R", nvR, c, armR.value); }
+  else {
+    $("statusL").textContent = "loading …"; $("statusR").textContent = "loading …";
+    await Promise.all([
+      loadPane("L", nvL, c, armL.value),
+      loadPane("R", nvR, c, armR.value),
+    ]);
+  }
+  wireSync();
+}
+
+// ---------- camera / slice cross-sync (niivue 0.57 primitives) ----------
+// Both panes load the IDENTICAL backdrop (same dims + affine), so fractional
+// scene coordinates are directly interchangeable. We assign the live scene.*
+// state directly; the native doSyncCrosshair/mm2frac path was found to return
+// a stale cached transform in this bundle build.
+function syncFrom(src, dst) {
+  if (!$("syncToggle").checked || suppressSync) return;
+  suppressSync = true;
+  try {
+    dst.scene.crosshairPos = [...src.scene.crosshairPos];
+    dst.scene.pan2Dxyzmm = [...src.scene.pan2Dxyzmm];
+    dst.scene.sceneData.azimuth = src.scene.sceneData.azimuth;
+    dst.scene.sceneData.elevation = src.scene.sceneData.elevation;
+    dst.scene.volScaleMultiplier = src.scene.volScaleMultiplier;
+    dst.drawScene();
+  } finally { setTimeout(() => { suppressSync = false; }, 0); }
+}
+function wireSync() {
+  if (!nvL.scene || !nvR.scene) return;
+  nvL.onLocationChange = () => syncFrom(nvL, nvR);
+  nvR.onLocationChange = () => syncFrom(nvR, nvL);
+  nvL.scene.onAzimuthElevationChange = () => syncFrom(nvL, nvR);
+  nvR.scene.onAzimuthElevationChange = () => syncFrom(nvR, nvL);
+  nvL.scene.onZoom3DChange = () => syncFrom(nvL, nvR);
+  nvR.scene.onZoom3DChange = () => syncFrom(nvR, nvL);
+}
+
+// ---------- fps HUD ----------
+let frames=0, lastT=performance.now();
+(function hudLoop(){
+  frames++; const now=performance.now();
+  if (now-lastT>=500){
+    const fps=(frames*1000/(now-lastT));
+    $("hud").textContent=`${fps.toFixed(0)} fps · ${(1000/fps).toFixed(1)} ms/frame`;
+    frames=0; lastT=now;
+  }
+  requestAnimationFrame(hudLoop);
+})();
+
+async function main() {
+  nvL = makeNV(); nvR = makeNV();
+  await nvL.attachTo("glL"); await nvR.attachTo("glR");
+  caseSel.value = MANIFEST.cases[0].key;
+  await refreshAll();
+  caseSel.onchange = () => refreshAll();
+  armL.onchange = () => refreshAll("L"); armR.onchange = () => refreshAll("R");
+  $("fastToggle").onchange = () => refreshAll();
+}
+window.addEventListener("load", main);
+</script>
+</body>
+</html>

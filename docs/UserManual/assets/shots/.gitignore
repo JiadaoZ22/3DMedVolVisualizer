@@ -1,0 +1,3 @@
+# The repo-root .gitignore ignores all *.png. These user-manual figures must be
+# committed alongside docs/UserManual/index.html, so re-include PNGs in this folder only.
+!*.png

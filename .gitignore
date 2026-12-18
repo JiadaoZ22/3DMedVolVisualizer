@@ -1,0 +1,22 @@
+# Running records (generated HTML + per-run logs, large) — see 0_Run/README.md
+0_Run/*/
+!0_Run/assets
+!0_Run/README.md
+
+# Generated viewer datasets (NIfTI volumes + generated index.html)
+viewer_data/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv.*/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+.fuse_hidden*
