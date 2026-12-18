@@ -18,12 +18,12 @@ You extend an EXISTING, working candidate report. Do not redesign from scratch; 
 - Label volumes, diff-volume KPI logic, Dice table, FS-only gating, load-once-per-subject
   caching, and bidirectional camera linking in Mode 3 all work and MUST NOT regress.
 - Static server already running: `http://127.0.0.1:8077/` rooted at
-  `/media/zoujd4/DATA1/Users/zoujd4/Zoujd_IMI/f1_Code/Brain/FreeSurfer/MSurfer/2_Code/Visualizer`.
+  `/media/zoujd4/DATA1/Users/zoujd4/Zoujd_IMI/f1_Code/IMI_shared/3DMedVolVisualizer`.
 - Build command pattern (venv with fast-simplification is already inside your scratch dir):
   ```
   cd <your scratch> && \
   SITE=/media/zoujd4/DATA1/Users/zoujd4/Zoujd_IMI/f1_Code/Brain/FreeSurfer/MSurfer/2_Code/1_DevEnv/x86-CUDA/.venv.zoujd4-Legion/lib/python3.11/site-packages && \
-  OUT=/media/zoujd4/DATA1/Users/zoujd4/Zoujd_IMI/f1_Code/Brain/FreeSurfer/MSurfer/2_Code/Visualizer/output_compare_recon_cand<I> && \
+  OUT=/media/zoujd4/DATA1/Users/zoujd4/Zoujd_IMI/f1_Code/IMI_shared/3DMedVolVisualizer/output_compare_recon_cand<I> && \
   PYTHONPATH=$SITE venv/bin/python build_compare_dev.py --dev /tmp/viz_compare/compare_dev --out $OUT/compare_dev.html
   ```
 

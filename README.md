@@ -1,6 +1,6 @@
-# Visualizer
+# 3DMedVolVisualizer
 
-Two standalone, offline-capable medical-volume viewers share this folder:
+A lightweight, offline-capable 3D medical volume visualizer (two-pane NIfTI comparison + static HTML reports).
 
 1. **Variant viewer (interactive, two-pane NIfTI comparison)** — a small Python
    server + niivue page that shows one shared backdrop volume (CTA/T1/MRI) with
